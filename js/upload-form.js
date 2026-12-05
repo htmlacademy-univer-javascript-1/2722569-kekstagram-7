@@ -19,7 +19,7 @@ const pristine = new Pristine(form, {
   classTo: 'img-upload__field-wrapper',
   errorTextParent: 'img-upload__field-wrapper',
   errorTextClass: 'img-upload__field-error',
-});
+}, false);
 
 const getHashtags = (value) => value.match(/\S+/g) || [];
 
@@ -42,6 +42,14 @@ const getHashtagsError = (value) => {
 };
 
 pristine.addValidator(hashtagsInput, (value) => !getHashtagsError(value), getHashtagsError);
+
+[hashtagsInput, descriptionInput].forEach((field) => {
+  field.addEventListener('input', () => {
+    if (field.hasAttribute('aria-invalid')) {
+      pristine.validate(field);
+    }
+  });
+});
 
 const openEditor = () => {
   const controller = new AbortController();
@@ -103,7 +111,11 @@ form.addEventListener('submit', async (evt) => {
   }
 
   if (!pristine.validate(validatedFields)) {
-    form.querySelector('[aria-invalid="true"]').focus();
+    const invalidField = form.querySelector('[aria-invalid="true"]');
+    invalidField.focus();
+    if (invalidField === hashtagsInput && hashtagsInput.value === '#') {
+      hashtagsInput.setSelectionRange(1, 1);
+    }
     return;
   }
 
