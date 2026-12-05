@@ -1,3 +1,5 @@
+import { resetImageEditor } from './image-editor.js';
+
 const MAX_HASHTAGS = 5;
 const HASHTAG_PATTERN = /^#[\p{L}\p{Nd}]{1,19}$/u;
 
@@ -49,6 +51,7 @@ const openEditor = () => {
     document.body.classList.remove('modal-open');
     background.forEach((element) => { element.inert = false; });
     form.reset();
+    resetImageEditor();
     uploadInput.value = '';
     pristine.reset();
     validatedFields.forEach((field) => {

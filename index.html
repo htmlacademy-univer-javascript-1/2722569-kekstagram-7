@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="stylesheet" href="css/normalize.css">
+  <link rel="stylesheet" href="vendor/nouislider/nouislider.min.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
   <title>Кекстаграм</title>
   <script src="./js/functions.js" defer></script>
   <script src="/js/function.js"></script>
   <script src="./vendor/pristine/pristine.min.js" defer></script>
+  <script src="./vendor/nouislider/nouislider.min.js" defer></script>
   <script type="module" src="./js/main.js"></script>
 
 
@@ -52,7 +54,7 @@
                   <!-- Изменение размера изображения -->
                   <fieldset class="img-upload__scale  scale">
                     <button type="button" class="scale__control  scale__control--smaller">Уменьшить</button>
-                    <input type="text" class="scale__control  scale__control--value" value="55%" title="Image Scale" name="scale" readonly>
+                    <input type="text" class="scale__control  scale__control--value" value="100%" aria-label="Масштаб изображения" name="scale" readonly>
                     <button type="button" class="scale__control  scale__control--bigger">Увеличить</button>
                   </fieldset>
 
@@ -62,8 +64,8 @@
                   </div>
 
                   <!-- Изменение глубины эффекта, накладываемого на изображение -->
-                  <fieldset class="img-upload__effect-level  effect-level">
-                    <input class="effect-level__value" type="number" step="any" name="effect-level" value="">
+                  <fieldset class="img-upload__effect-level  effect-level  hidden">
+                    <input class="effect-level__value" type="hidden" name="effect-level" value="">
                     <div class="effect-level__slider"></div>
                   </fieldset>
 
