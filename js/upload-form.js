@@ -1,4 +1,6 @@
 import { resetImageEditor } from './image-editor.js';
+import { sendPhoto } from './api.js';
+import { showUploadMessage } from './messages.js';
 
 const MAX_HASHTAGS = 5;
 const HASHTAG_PATTERN = /^#[\p{L}\p{Nd}]{1,19}$/u;
@@ -7,9 +9,11 @@ const form = document.querySelector('.img-upload__form');
 const uploadInput = form.querySelector('.img-upload__input');
 const overlay = form.querySelector('.img-upload__overlay');
 const closeButton = form.querySelector('#upload-cancel');
+const submitButton = form.querySelector('#upload-submit');
 const hashtagsInput = form.querySelector('.text__hashtags');
 const descriptionInput = form.querySelector('.text__description');
 const validatedFields = [uploadInput, hashtagsInput, descriptionInput];
+let closeEditor;
 
 const pristine = new Pristine(form, {
   classTo: 'img-upload__field-wrapper',
@@ -42,14 +46,16 @@ pristine.addValidator(hashtagsInput, (value) => !getHashtagsError(value), getHas
 const openEditor = () => {
   const controller = new AbortController();
   const { signal } = controller;
-  const background = [...document.querySelectorAll('.img-filters, .pictures > :not(.img-upload), .img-upload__start, .page-footer')]
+  const background = [...document.querySelectorAll('.img-filters, .img-upload__start, .page-footer')]
     .filter((element) => !element.inert);
 
-  const closeEditor = () => {
+  closeEditor = () => {
     controller.abort();
+    closeEditor = null;
     overlay.classList.add('hidden');
     document.body.classList.remove('modal-open');
     background.forEach((element) => { element.inert = false; });
+    document.querySelectorAll('.pictures > .picture').forEach((picture) => { picture.inert = false; });
     form.reset();
     resetImageEditor();
     uploadInput.value = '';
@@ -64,13 +70,17 @@ const openEditor = () => {
   overlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
   background.forEach((element) => { element.inert = true; });
+  document.querySelectorAll('.pictures > .picture').forEach((picture) => { picture.inert = true; });
   overlay.scrollTop = 0;
   closeButton.focus();
 
-  closeButton.addEventListener('click', closeEditor, { signal });
-  document.addEventListener('keydown', (evt) => {
+  closeButton.addEventListener('click', (evt) => {
+    evt.preventDefault();
+    closeEditor();
+  }, { signal });
+  overlay.addEventListener('keydown', (evt) => {
     const focusedElement = document.activeElement;
-    if (evt.key === 'Escape' && focusedElement !== hashtagsInput && focusedElement !== descriptionInput) {
+    if (evt.key === 'Escape' && !submitButton.disabled && focusedElement !== hashtagsInput && focusedElement !== descriptionInput) {
       evt.preventDefault();
       closeEditor();
     }
@@ -78,17 +88,38 @@ const openEditor = () => {
 };
 
 uploadInput.addEventListener('change', () => {
-  if (uploadInput.files.length) {
+  if (!closeEditor && uploadInput.files.length) {
     openEditor();
   }
 });
 
-form.addEventListener('submit', (evt) => {
+form.addEventListener('submit', async (evt) => {
+  evt.preventDefault();
+
+  if (!closeEditor || submitButton.disabled) {
+    return;
+  }
+
   if (!pristine.validate(validatedFields)) {
-    evt.preventDefault();
     form.querySelector('[aria-invalid="true"]').focus();
     return;
   }
 
-  hashtagsInput.value = getHashtags(hashtagsInput.value).join(' ');
+  const formData = new FormData(form);
+  formData.set('hashtags', getHashtags(hashtagsInput.value).join(' '));
+  submitButton.disabled = true;
+  closeButton.disabled = true;
+
+  const response = await sendPhoto(formData).catch(() => null);
+  submitButton.disabled = false;
+  closeButton.disabled = false;
+
+  if (!response) {
+    submitButton.focus();
+    showUploadMessage('error');
+    return;
+  }
+
+  closeEditor();
+  showUploadMessage('success');
 });
