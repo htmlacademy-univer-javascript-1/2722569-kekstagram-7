@@ -942,8 +942,7 @@ main {
  * Спиннер загрузки комментариев и его анимация
  */
 
-.spinner::after,
-.comments-loader:active::after {
+.spinner::after {
   content: "";
   position: absolute;
   left: 200px;
