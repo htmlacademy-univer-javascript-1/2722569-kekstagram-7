@@ -61,7 +61,8 @@ const openBigPicture = (photo, onLikesChange) => {
     bigPicture.classList.add('hidden');
     document.body.classList.remove('modal-open');
     background.forEach((element) => { element.inert = false; });
-    previousFocus.focus();
+    const focusTarget = previousFocus.isConnected ? previousFocus : document.querySelector('.img-filters__button--active');
+    focusTarget.focus();
   };
 
   image.src = photo.url;

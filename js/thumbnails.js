@@ -1,10 +1,13 @@
 const pictures = document.querySelector('.pictures');
 const pictureTemplate = document.querySelector('#picture').content.querySelector('.picture');
 const uploadOverlay = document.querySelector('.img-upload__overlay');
+const renderedPictures = new Map();
 
 const renderThumbnails = (photos, onPictureClick) => {
   const fragment = document.createDocumentFragment();
   const isEditorOpen = !uploadOverlay.classList.contains('hidden');
+  renderedPictures.forEach((picture) => picture.remove());
+  renderedPictures.clear();
 
   photos.forEach((photo) => {
     const { url, description, likes, comments } = photo;
@@ -22,10 +25,14 @@ const renderThumbnails = (photos, onPictureClick) => {
       evt.preventDefault();
       picture.focus();
       onPictureClick(photo, (count) => {
-        likesCount.textContent = count;
+        const currentPicture = renderedPictures.get(photo);
+        if (currentPicture) {
+          currentPicture.querySelector('.picture__likes').textContent = count;
+        }
       });
     });
 
+    renderedPictures.set(photo, picture);
     fragment.append(picture);
   });
 
