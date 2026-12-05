@@ -534,6 +534,7 @@ main {
 
   width: 495px;
   height: 33px;
+  padding: 8px 24px;
 
   font-size: 12px;
   line-height: 42px;
@@ -542,17 +543,13 @@ main {
   white-space: nowrap;
 
   background-color: rgba(0, 0, 0, 0.6);
+  border: 0;
   border-radius: 33px;
 
   -webkit-transform: translateX(-50%);
       -ms-transform: translateX(-50%);
           transform: translateX(-50%);
 }
-
-.effect-level__value {
-  display: none;
-}
-
 
 /**
  * Блок с эффектами, которые можно применить к изображению
