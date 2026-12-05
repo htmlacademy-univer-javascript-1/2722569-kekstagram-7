@@ -11,6 +11,7 @@
   <title>Кекстаграм</title>
   <script src="./js/functions.js" defer></script>
   <script src="/js/function.js"></script>
+  <script src="./vendor/pristine/pristine.min.js" defer></script>
   <script type="module" src="./js/main.js"></script>
 
 
@@ -37,16 +38,16 @@
       <section class="img-upload">
         <div class="img-upload__wrapper">
           <h2 class="img-upload__title  visually-hidden">Загрузка фотографии</h2>
-          <form class="img-upload__form" id="upload-select-image" method="post" enctype="multipart/form-data" autocomplete="off">
+          <form class="img-upload__form" id="upload-select-image" action="https://26.javascript.htmlacademy.pro/kekstagram" method="post" enctype="multipart/form-data" autocomplete="off">
 
             <!-- Изначальное состояние поля для загрузки изображения -->
-            <fieldset class="img-upload__start">
-              <input type="file" id="upload-file" class="img-upload__input  visually-hidden" name="filename" required>
+            <fieldset class="img-upload__start  img-upload__field-wrapper">
+              <input type="file" id="upload-file" class="img-upload__input  visually-hidden" name="filename" accept="image/*" required data-pristine-required-message="Выберите изображение.">
               <label for="upload-file" class="img-upload__label  img-upload__control">Загрузить</label>
             </fieldset>
 
             <!-- Форма редактирования изображения -->
-            <div class="img-upload__overlay  hidden">
+            <div class="img-upload__overlay  hidden" role="dialog" aria-modal="true" aria-label="Редактирование изображения">
               <div class="img-upload__wrapper">
                 <div class="img-upload__preview-container">
 
@@ -69,7 +70,7 @@
                   </fieldset>
 
                   <!-- Кнопка для закрытия формы редактирования изображения -->
-                  <button type="reset" class="img-upload__cancel  cancel" id="upload-cancel">Закрыть</button>
+                  <button type="button" class="img-upload__cancel  cancel" id="upload-cancel">Закрыть</button>
                 </div>
 
                 <!-- Наложение эффекта на изображение -->
@@ -123,10 +124,10 @@
                 <!-- Добавление хэш-тегов и комментария к изображению -->
                 <fieldset class="img-upload__text text">
                   <div class="img-upload__field-wrapper">
-                    <input class="text__hashtags" name="hashtags" placeholder="#ХэшТег">
+                    <input type="text" class="text__hashtags" id="upload-hashtags" name="hashtags" placeholder="#ХэшТег" aria-label="Хэш-теги">
                   </div>
                   <div class="img-upload__field-wrapper">
-                    <textarea class="text__description" name="description" placeholder="Ваш комментарий..."></textarea>
+                    <textarea class="text__description" id="upload-description" name="description" maxlength="140" placeholder="Ваш комментарий..." aria-label="Комментарий к изображению" data-pristine-maxlength-message="Комментарий должен содержать не более 140 символов."></textarea>
                   </div>
                 </fieldset>
 

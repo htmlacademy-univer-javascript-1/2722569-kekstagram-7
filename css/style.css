@@ -697,6 +697,11 @@ main {
   border-radius: 5px;
 }
 
+.img-upload__field-error {
+  margin: 4px 0 12px;
+  color: #ff9e9e;
+}
+
 
 /**
  * Кнопка для отправки изображения
