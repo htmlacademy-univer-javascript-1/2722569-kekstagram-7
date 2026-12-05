@@ -70,7 +70,7 @@
                   </fieldset>
 
                   <!-- Кнопка для закрытия формы редактирования изображения -->
-                  <button type="button" class="img-upload__cancel  cancel" id="upload-cancel">Закрыть</button>
+                  <button type="reset" class="img-upload__cancel  cancel" id="upload-cancel">Закрыть</button>
                 </div>
 
                 <!-- Наложение эффекта на изображение -->
@@ -215,24 +215,28 @@
     </li>
   </template>
 
+  <template id="data-error">
+    <p class="data-error" role="alert">Не удалось загрузить фотографии. Обновите страницу, чтобы попробовать снова.</p>
+  </template>
+
   <!-- Сообщение с ошибкой загрузки изображения -->
   <template id="error">
-    <section class="error">
+    <dialog class="error" aria-labelledby="upload-error-title">
       <div class="error__inner">
-        <h2 class="error__title">Ошибка загрузки файла</h2>
-        <button type="button" class="error__button">Загрузить другой файл</button>
+        <h2 class="error__title" id="upload-error-title">Ошибка загрузки файла</h2>
+        <button type="button" class="error__button" autofocus>Попробовать ещё раз</button>
       </div>
-    </section>
+    </dialog>
   </template>
 
   <!-- Сообщение об успешной загрузке изображения -->
   <template id="success">
-    <section class="success">
+    <dialog class="success" aria-labelledby="upload-success-title">
       <div class="success__inner">
-        <h2 class="success__title">Изображение успешно загружено</h2>
-        <button type="button" class="success__button">Круто!</button>
+        <h2 class="success__title" id="upload-success-title">Изображение успешно загружено</h2>
+        <button type="button" class="success__button" autofocus>Круто!</button>
       </div>
-    </section>
+    </dialog>
   </template>
 
   <!-- Экран загрузки изображения -->
