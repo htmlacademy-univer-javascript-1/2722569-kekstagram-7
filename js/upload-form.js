@@ -1,4 +1,4 @@
-import { resetImageEditor } from './image-editor.js';
+import { resetImageEditor, setImagePreview } from './image-editor.js';
 import { sendPhoto } from './api.js';
 import { showUploadMessage } from './messages.js';
 
@@ -78,9 +78,10 @@ const openEditor = () => {
     evt.preventDefault();
     closeEditor();
   }, { signal });
-  overlay.addEventListener('keydown', (evt) => {
+  document.addEventListener('keydown', (evt) => {
     const focusedElement = document.activeElement;
-    if (evt.key === 'Escape' && !submitButton.disabled && focusedElement !== hashtagsInput && focusedElement !== descriptionInput) {
+    if (evt.key === 'Escape' && !submitButton.disabled && !document.querySelector('dialog[open]') &&
+      focusedElement !== hashtagsInput && focusedElement !== descriptionInput) {
       evt.preventDefault();
       closeEditor();
     }
@@ -89,6 +90,7 @@ const openEditor = () => {
 
 uploadInput.addEventListener('change', () => {
   if (!closeEditor && uploadInput.files.length) {
+    setImagePreview(uploadInput.files[0]);
     openEditor();
   }
 });
