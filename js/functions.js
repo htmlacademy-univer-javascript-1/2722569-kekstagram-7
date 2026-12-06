@@ -1,4 +1,4 @@
-function isMeetingWithinWorkday(workStart, workEnd, meetingStart, duration) {
+window.isMeetingWithinWorkday = function isMeetingWithinWorkday(workStart, workEnd, meetingStart, duration) {
   const toMinutes = (time) => {
     const [hours, minutes] = time.split(':').map(Number);
     return hours * 60 + minutes;
@@ -10,4 +10,4 @@ function isMeetingWithinWorkday(workStart, workEnd, meetingStart, duration) {
   const meetingEndMinutes = meetingStartMinutes + duration;
 
   return meetingStartMinutes >= workStartMinutes && meetingEndMinutes <= workEndMinutes;
-}
+};
