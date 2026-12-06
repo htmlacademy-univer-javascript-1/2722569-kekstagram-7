@@ -1221,7 +1221,6 @@ main {
   color: #ffffff;
   text-align: center;
   background-color: #992e2e;
-  pointer-events: none;
 }
 
 .error__inner,

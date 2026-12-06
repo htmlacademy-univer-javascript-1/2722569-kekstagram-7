@@ -1,4 +1,4 @@
-import { resetImageEditor } from './image-editor.js';
+import { resetImageEditor, setImagePreview } from './image-editor.js';
 import { sendPhoto } from './api.js';
 import { showUploadMessage } from './messages.js';
 
@@ -19,7 +19,7 @@ const pristine = new Pristine(form, {
   classTo: 'img-upload__field-wrapper',
   errorTextParent: 'img-upload__field-wrapper',
   errorTextClass: 'img-upload__field-error',
-});
+}, false);
 
 const getHashtags = (value) => value.match(/\S+/g) || [];
 
@@ -42,6 +42,14 @@ const getHashtagsError = (value) => {
 };
 
 pristine.addValidator(hashtagsInput, (value) => !getHashtagsError(value), getHashtagsError);
+
+[hashtagsInput, descriptionInput].forEach((field) => {
+  field.addEventListener('input', () => {
+    if (field.hasAttribute('aria-invalid')) {
+      pristine.validate(field);
+    }
+  });
+});
 
 const openEditor = () => {
   const controller = new AbortController();
@@ -78,19 +86,37 @@ const openEditor = () => {
     evt.preventDefault();
     closeEditor();
   }, { signal });
-  overlay.addEventListener('keydown', (evt) => {
+  document.addEventListener('keydown', (evt) => {
     const focusedElement = document.activeElement;
-    if (evt.key === 'Escape' && !submitButton.disabled && focusedElement !== hashtagsInput && focusedElement !== descriptionInput) {
+    if (evt.key === 'Escape' && !submitButton.disabled && !document.querySelector('dialog[open]') &&
+      focusedElement !== hashtagsInput && focusedElement !== descriptionInput) {
       evt.preventDefault();
       closeEditor();
     }
   }, { signal });
 };
 
-uploadInput.addEventListener('change', () => {
-  if (!closeEditor && uploadInput.files.length) {
-    openEditor();
+uploadInput.addEventListener('change', async () => {
+  const [file] = uploadInput.files;
+
+  if (closeEditor || !file) {
+    return;
   }
+
+  const isReady = await setImagePreview(file).then(() => true, () => false);
+
+  if (uploadInput.files[0] !== file) {
+    return;
+  }
+
+  if (!isReady) {
+    uploadInput.value = '';
+    resetImageEditor();
+    showUploadMessage('error');
+    return;
+  }
+
+  openEditor();
 });
 
 form.addEventListener('submit', async (evt) => {
@@ -101,7 +127,11 @@ form.addEventListener('submit', async (evt) => {
   }
 
   if (!pristine.validate(validatedFields)) {
-    form.querySelector('[aria-invalid="true"]').focus();
+    const invalidField = form.querySelector('[aria-invalid="true"]');
+    invalidField.focus();
+    if (invalidField === hashtagsInput && hashtagsInput.value === '#') {
+      hashtagsInput.setSelectionRange(1, 1);
+    }
     return;
   }
 

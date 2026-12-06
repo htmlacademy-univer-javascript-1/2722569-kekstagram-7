@@ -9,13 +9,23 @@ const showGalleryError = () => {
 const showUploadMessage = (type) => {
   const dialog = document.querySelector(`#${type}`).content.firstElementChild.cloneNode(true);
   const button = dialog.querySelector('button');
+  const controller = new AbortController();
 
   dialog.addEventListener('click', (evt) => {
     if (evt.target === dialog || evt.target === button) {
       dialog.close();
     }
   });
-  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  document.addEventListener('keydown', (evt) => {
+    if (evt.key === 'Escape') {
+      evt.preventDefault();
+      dialog.close();
+    }
+  }, { signal: controller.signal });
+  dialog.addEventListener('close', () => {
+    controller.abort();
+    dialog.remove();
+  }, { once: true });
 
   document.body.append(dialog);
   dialog.showModal();
