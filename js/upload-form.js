@@ -96,11 +96,27 @@ const openEditor = () => {
   }, { signal });
 };
 
-uploadInput.addEventListener('change', () => {
-  if (!closeEditor && uploadInput.files.length) {
-    setImagePreview(uploadInput.files[0]);
-    openEditor();
+uploadInput.addEventListener('change', async () => {
+  const [file] = uploadInput.files;
+
+  if (closeEditor || !file) {
+    return;
   }
+
+  const isReady = await setImagePreview(file).then(() => true, () => false);
+
+  if (uploadInput.files[0] !== file) {
+    return;
+  }
+
+  if (!isReady) {
+    uploadInput.value = '';
+    resetImageEditor();
+    showUploadMessage('error');
+    return;
+  }
+
+  openEditor();
 });
 
 form.addEventListener('submit', async (evt) => {

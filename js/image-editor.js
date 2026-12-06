@@ -71,11 +71,15 @@ effects.addEventListener('change', (evt) => {
 });
 
 const setImagePreview = (file) => {
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+  }
   previewUrl = URL.createObjectURL(file);
   preview.src = previewUrl;
   effectPreviews.forEach((effectPreview) => {
     effectPreview.style.backgroundImage = `url("${previewUrl}")`;
   });
+  return preview.decode();
 };
 
 const resetImageEditor = () => {
