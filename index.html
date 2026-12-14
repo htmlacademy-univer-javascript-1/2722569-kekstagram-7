@@ -8,13 +8,9 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
   <title>Кекстаграм</title>
-  <script src="./js/functions.js" defer></script>
-  <script src="/js/function.js"></script>
   <script src="./vendor/pristine/pristine.min.js" defer></script>
   <script src="./vendor/nouislider/nouislider.min.js" defer></script>
   <script type="module" src="./js/main.js"></script>
-
-
 </head>
 
 <body>
@@ -38,7 +34,7 @@
       <section class="img-upload">
         <div class="img-upload__wrapper">
           <h2 class="img-upload__title  visually-hidden">Загрузка фотографии</h2>
-          <form class="img-upload__form" id="upload-select-image" action="https://26.javascript.htmlacademy.pro/kekstagram" method="post" enctype="multipart/form-data" autocomplete="off">
+          <form class="img-upload__form" id="upload-select-image" action="https://29.javascript.htmlacademy.pro/kekstagram" method="post" enctype="multipart/form-data" autocomplete="off">
 
             <!-- Изначальное состояние поля для загрузки изображения -->
             <fieldset class="img-upload__start  img-upload__field-wrapper">
@@ -70,7 +66,7 @@
                   </fieldset>
 
                   <!-- Кнопка для закрытия формы редактирования изображения -->
-                  <button type="reset" class="img-upload__cancel  cancel" id="upload-cancel">Закрыть</button>
+                  <button type="button" class="img-upload__cancel  cancel" id="upload-cancel">Закрыть</button>
                 </div>
 
                 <!-- Наложение эффекта на изображение -->
@@ -139,26 +135,25 @@
         </div>
       </section>
 
-      <!-- Здесь будут изображения других пользователей -->
-
+      <div class="pictures__list"></div>
     </section>
 
     <!-- Полноэкранный показ изображения -->
-    <section class="big-picture  overlay  hidden" role="dialog" aria-modal="true" aria-labelledby="big-picture-title">
+    <section role="dialog" aria-modal="true" class="big-picture  overlay  hidden" aria-labelledby="big-picture-title">
       <h2 class="big-picture__title  visually-hidden" id="big-picture-title">Просмотр фотографии</h2>
       <div class="big-picture__preview">
 
         <!-- Просмотр изображения -->
         <div class="big-picture__img">
-          <img src="img/logo-background-3.jpg" alt="Девушка в купальнике" width="600" height="600">
+          <img src="img/logo-background-3.jpg" alt="" width="600" height="600">
         </div>
 
         <!-- Информация об изображении. Подпись, комментарии, количество лайков -->
         <div class="big-picture__social  social">
           <div class="social__header">
             <img class="social__picture" src="img/avatar-1.svg" alt="Аватар автора фотографии" width="35" height="35">
-            <p class="social__caption">Тестим новую камеру! =)</p>
-            <p class="social__likes">Нравится <button type="button" class="likes-count" aria-label="Мне нравится" aria-pressed="false">356</button></p>
+            <p class="social__caption"></p>
+            <p class="social__likes">Нравится <button type="button" class="likes-count" aria-label="Мне нравится" aria-pressed="false">0</button></p>
           </div>
 
           <!-- Комментарии к изображению -->
@@ -173,13 +168,13 @@
           <!-- Форма для отправки комментария -->
           <div class="social__footer">
             <img class="social__picture" src="img/avatar-6.svg" alt="Аватар комментатора фотографии" width="35" height="35">
-            <input type="text" class="social__footer-text" placeholder="Ваш комментарий...">
-            <button type="button" class="social__footer-btn" name="button">Отправить</button>
+            <input type="text" class="social__footer-text" placeholder="Отправка комментариев недоступна" disabled>
+            <button type="button" class="social__footer-btn" disabled>Отправить</button>
           </div>
         </div>
 
         <!-- Кнопка для выхода из полноэкранного просмотра изображения -->
-        <button type="reset" class="big-picture__cancel  cancel" id="picture-cancel">Закрыть</button>
+        <button type="button" class="big-picture__cancel  cancel" id="picture-cancel">Закрыть</button>
       </div>
     </section>
   </main>
@@ -200,7 +195,7 @@
   <!-- Шаблон изображения случайного пользователя -->
   <template id="picture">
     <a href="#" class="picture">
-      <img class="picture__img" src="" width="182" height="182" alt="Случайная фотография">
+      <img class="picture__img" width="182" height="182" alt="">
       <p class="picture__info">
         <span class="picture__comments"></span>
         <span class="picture__likes"></span>
@@ -221,27 +216,22 @@
 
   <!-- Сообщение с ошибкой загрузки изображения -->
   <template id="error">
-    <dialog class="error" aria-labelledby="upload-error-title">
+    <section role="dialog" aria-modal="true" class="error" aria-labelledby="upload-error-title">
       <div class="error__inner">
         <h2 class="error__title" id="upload-error-title">Ошибка загрузки файла</h2>
-        <button type="button" class="error__button" autofocus>Попробовать ещё раз</button>
+        <button type="button" class="error__button">Попробовать ещё раз</button>
       </div>
-    </dialog>
+    </section>
   </template>
 
   <!-- Сообщение об успешной загрузке изображения -->
   <template id="success">
-    <dialog class="success" aria-labelledby="upload-success-title">
+    <section role="dialog" aria-modal="true" class="success" aria-labelledby="upload-success-title">
       <div class="success__inner">
         <h2 class="success__title" id="upload-success-title">Изображение успешно загружено</h2>
-        <button type="button" class="success__button" autofocus>Круто!</button>
+        <button type="button" class="success__button">Круто!</button>
       </div>
-    </dialog>
-  </template>
-
-  <!-- Экран загрузки изображения -->
-  <template id="messages">
-    <div class="img-upload__message  img-upload__message--loading">Загружаем...</div>
+    </section>
   </template>
 
 </body>

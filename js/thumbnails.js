@@ -1,42 +1,46 @@
-const pictures = document.querySelector('.pictures');
-const pictureTemplate = document.querySelector('#picture').content.querySelector('.picture');
-const uploadOverlay = document.querySelector('.img-upload__overlay');
-const renderedPictures = new Map();
+import { openBigPicture } from './big-picture.js';
 
-const renderThumbnails = (photos, onPictureClick) => {
+const galleryElement = document.querySelector('.pictures__list');
+const thumbnailTemplateElement = document.querySelector('#picture').content.querySelector('.picture');
+const thumbnails = {};
+
+const createThumbnail = (photo) => {
+  const thumbnailElement = thumbnailTemplateElement.cloneNode(true);
+  const imageElement = thumbnailElement.querySelector('.picture__img');
+  const likesElement = thumbnailElement.querySelector('.picture__likes');
+
+  photo.isLiked = false;
+  imageElement.src = photo.url;
+  imageElement.alt = photo.description;
+  likesElement.textContent = photo.likes;
+  thumbnailElement.querySelector('.picture__comments').textContent = photo.comments.length;
+
+  const onLikesChange = (count) => {
+    likesElement.textContent = count;
+  };
+
+  const onThumbnailClick = (evt) => {
+    evt.preventDefault();
+    thumbnailElement.focus();
+    openBigPicture(photo, onLikesChange);
+  };
+
+  thumbnailElement.addEventListener('click', onThumbnailClick);
+  return thumbnailElement;
+};
+
+const renderThumbnails = (photos) => {
   const fragment = document.createDocumentFragment();
-  const isEditorOpen = !uploadOverlay.classList.contains('hidden');
-  renderedPictures.forEach((picture) => picture.remove());
-  renderedPictures.clear();
+  galleryElement.textContent = '';
 
   photos.forEach((photo) => {
-    const { url, description, likes, comments } = photo;
-    const picture = pictureTemplate.cloneNode(true);
-    const image = picture.querySelector('.picture__img');
-    const likesCount = picture.querySelector('.picture__likes');
-
-    picture.inert = isEditorOpen;
-    image.src = url;
-    image.alt = description;
-    likesCount.textContent = likes;
-    picture.querySelector('.picture__comments').textContent = comments.length;
-
-    picture.addEventListener('click', (evt) => {
-      evt.preventDefault();
-      picture.focus();
-      onPictureClick(photo, (count) => {
-        const currentPicture = renderedPictures.get(photo);
-        if (currentPicture) {
-          currentPicture.querySelector('.picture__likes').textContent = count;
-        }
-      });
-    });
-
-    renderedPictures.set(photo, picture);
-    fragment.append(picture);
+    if (!thumbnails[photo.id]) {
+      thumbnails[photo.id] = createThumbnail(photo);
+    }
+    fragment.append(thumbnails[photo.id]);
   });
 
-  pictures.append(fragment);
+  galleryElement.append(fragment);
 };
 
 export { renderThumbnails };
