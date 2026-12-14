@@ -1,155 +1,119 @@
-import { resetImageEditor, setImagePreview } from './image-editor.js';
 import { sendPhoto } from './api.js';
-import { showUploadMessage } from './messages.js';
+import { openDialog } from './dialog.js';
+import { getHashtags, initValidation } from './form-validation.js';
+import { initImageEditor, resetImageEditor } from './image-editor.js';
+import { showUploadError, showUploadSuccess } from './messages.js';
 
-const MAX_HASHTAGS = 5;
-const HASHTAG_PATTERN = /^#[\p{L}\p{Nd}]{1,19}$/u;
+const editorElement = document.querySelector('.img-upload__overlay');
+const textContainerElement = editorElement.querySelector('.img-upload__text');
+const closeButtonElement = editorElement.querySelector('#upload-cancel');
+const submitButtonElement = editorElement.querySelector('#upload-submit');
+let uploadController = null;
 
-const form = document.querySelector('.img-upload__form');
-const uploadInput = form.querySelector('.img-upload__input');
-const overlay = form.querySelector('.img-upload__overlay');
-const closeButton = form.querySelector('#upload-cancel');
-const submitButton = form.querySelector('#upload-submit');
-const hashtagsInput = form.querySelector('.text__hashtags');
-const descriptionInput = form.querySelector('.text__description');
-const validatedFields = [uploadInput, hashtagsInput, descriptionInput];
-let closeEditor;
+const submitPhoto = async (url, formData) => {
+  formData.set('hashtags', getHashtags(formData.get('hashtags')).join(' '));
 
-const pristine = new Pristine(form, {
-  classTo: 'img-upload__field-wrapper',
-  errorTextParent: 'img-upload__field-wrapper',
-  errorTextClass: 'img-upload__field-error',
-}, false);
-
-const getHashtags = (value) => value.match(/\S+/g) || [];
-
-const getHashtagsError = (value) => {
-  const hashtags = getHashtags(value);
-
-  if (hashtags.length > MAX_HASHTAGS) {
-    return 'Можно указать не больше пяти хэш-тегов.';
+  const controller = new AbortController();
+  uploadController = controller;
+  try {
+    await sendPhoto(url, formData, controller);
+  } catch (err) {
+    // При отмене пользователь уже закрыл редактор.
+    if (uploadController === controller) {
+      uploadController = null;
+      submitButtonElement.disabled = false;
+      submitButtonElement.focus();
+      showUploadError();
+    }
+    return;
   }
 
-  if (!hashtags.every((hashtag) => HASHTAG_PATTERN.test(hashtag))) {
-    return 'Каждый хэш-тег должен начинаться с # и содержать от 1 до 19 букв или цифр после #.';
-  }
-
-  if (new Set(hashtags.map((hashtag) => hashtag.toLowerCase())).size !== hashtags.length) {
-    return 'Хэш-теги не должны повторяться.';
-  }
-
-  return '';
+  uploadController = null;
+  closeButtonElement.click();
+  showUploadSuccess();
 };
 
-pristine.addValidator(hashtagsInput, (value) => !getHashtagsError(value), getHashtagsError);
+const onTextFieldKeydown = (evt) => {
+  if (evt.key === 'Escape') {
+    evt.stopPropagation();
+  }
+};
 
-[hashtagsInput, descriptionInput].forEach((field) => {
-  field.addEventListener('input', () => {
-    if (field.hasAttribute('aria-invalid')) {
-      pristine.validate(field);
+const onPreviewError = () => {
+  closeButtonElement.click();
+  showUploadError();
+};
+
+const createSubmitHandlers = (formElement, validation) => {
+  let isPreviewReady = false;
+  let pendingData = null;
+
+  // Пользователь может нажать «Опубликовать» до загрузки изображения.
+  const onPreviewLoad = () => {
+    isPreviewReady = true;
+    if (pendingData) {
+      submitPhoto(formElement.action, pendingData);
+      pendingData = null;
     }
-  });
-});
-
-const openEditor = () => {
-  const controller = new AbortController();
-  const { signal } = controller;
-  const background = [...document.querySelectorAll('.img-filters, .img-upload__start, .page-footer')]
-    .filter((element) => !element.inert);
-
-  closeEditor = () => {
-    controller.abort();
-    closeEditor = null;
-    overlay.classList.add('hidden');
-    document.body.classList.remove('modal-open');
-    background.forEach((element) => { element.inert = false; });
-    document.querySelectorAll('.pictures > .picture').forEach((picture) => { picture.inert = false; });
-    form.reset();
-    resetImageEditor();
-    uploadInput.value = '';
-    pristine.reset();
-    validatedFields.forEach((field) => {
-      field.removeAttribute('aria-invalid');
-      field.removeAttribute('aria-describedby');
-    });
-    uploadInput.focus();
   };
 
-  overlay.classList.remove('hidden');
-  document.body.classList.add('modal-open');
-  background.forEach((element) => { element.inert = true; });
-  document.querySelectorAll('.pictures > .picture').forEach((picture) => { picture.inert = true; });
-  overlay.scrollTop = 0;
-  closeButton.focus();
-
-  closeButton.addEventListener('click', (evt) => {
+  const onFormSubmit = (evt) => {
     evt.preventDefault();
-    closeEditor();
-  }, { signal });
-  document.addEventListener('keydown', (evt) => {
-    const focusedElement = document.activeElement;
-    if (evt.key === 'Escape' && !submitButton.disabled && !document.querySelector('dialog[open]') &&
-      focusedElement !== hashtagsInput && focusedElement !== descriptionInput) {
-      evt.preventDefault();
-      closeEditor();
+    if (submitButtonElement.disabled || !validation.validate()) {
+      return;
     }
-  }, { signal });
+
+    submitButtonElement.disabled = true;
+    const formData = new FormData(formElement);
+    if (isPreviewReady) {
+      submitPhoto(formElement.action, formData);
+    } else {
+      pendingData = formData;
+    }
+  };
+
+  return { onPreviewLoad, onFormSubmit };
 };
 
-uploadInput.addEventListener('change', async () => {
-  const [file] = uploadInput.files;
+const openEditor = (formElement, validation, file) => {
+  const { onPreviewLoad, onFormSubmit } = createSubmitHandlers(formElement, validation);
 
-  if (closeEditor || !file) {
-    return;
-  }
-
-  const isReady = await setImagePreview(file).then(() => true, () => false);
-
-  if (uploadInput.files[0] !== file) {
-    return;
-  }
-
-  if (!isReady) {
-    uploadInput.value = '';
-    resetImageEditor();
-    showUploadMessage('error');
-    return;
-  }
-
-  openEditor();
-});
-
-form.addEventListener('submit', async (evt) => {
-  evt.preventDefault();
-
-  if (!closeEditor || submitButton.disabled) {
-    return;
-  }
-
-  if (!pristine.validate(validatedFields)) {
-    const invalidField = form.querySelector('[aria-invalid="true"]');
-    invalidField.focus();
-    if (invalidField === hashtagsInput && hashtagsInput.value === '#') {
-      hashtagsInput.setSelectionRange(1, 1);
+  const onEditorClose = () => {
+    if (uploadController) {
+      uploadController.abort();
+      uploadController = null;
     }
-    return;
-  }
+    textContainerElement.removeEventListener('input', validation.onFieldInput);
+    textContainerElement.removeEventListener('keydown', onTextFieldKeydown);
+    formElement.removeEventListener('submit', onFormSubmit);
+    document.body.classList.remove('modal-open');
+    formElement.reset();
+    validation.reset();
+    resetImageEditor(onPreviewLoad, onPreviewError);
+    submitButtonElement.disabled = false;
+    formElement.elements.filename.focus();
+  };
 
-  const formData = new FormData(form);
-  formData.set('hashtags', getHashtags(hashtagsInput.value).join(' '));
-  submitButton.disabled = true;
-  closeButton.disabled = true;
+  document.body.classList.add('modal-open');
+  openDialog(editorElement, closeButtonElement, onEditorClose);
+  initImageEditor(file, onPreviewLoad, onPreviewError);
+  textContainerElement.addEventListener('input', validation.onFieldInput);
+  textContainerElement.addEventListener('keydown', onTextFieldKeydown);
+  formElement.addEventListener('submit', onFormSubmit);
+};
 
-  const response = await sendPhoto(formData).catch(() => null);
-  submitButton.disabled = false;
-  closeButton.disabled = false;
+const initUploadForm = (formElement) => {
+  const fileInputElement = formElement.elements.filename;
+  const validation = initValidation(formElement);
 
-  if (!response) {
-    submitButton.focus();
-    showUploadMessage('error');
-    return;
-  }
+  const onFileInputChange = () => {
+    const [file] = fileInputElement.files;
+    if (file) {
+      openEditor(formElement, validation, file);
+    }
+  };
 
-  closeEditor();
-  showUploadMessage('success');
-});
+  fileInputElement.addEventListener('change', onFileInputChange);
+};
+
+export { initUploadForm };

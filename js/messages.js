@@ -1,34 +1,38 @@
+import { openDialog } from './dialog.js';
+
 const GALLERY_ERROR_TIMEOUT = 5000;
 
+const galleryErrorTemplateElement = document.querySelector('#data-error').content.firstElementChild;
+const errorTemplateElement = document.querySelector('#error').content.firstElementChild;
+const successTemplateElement = document.querySelector('#success').content.firstElementChild;
+
 const showGalleryError = () => {
-  const message = document.querySelector('#data-error').content.firstElementChild.cloneNode(true);
-  document.body.append(message);
-  setTimeout(() => message.remove(), GALLERY_ERROR_TIMEOUT);
+  const messageElement = galleryErrorTemplateElement.cloneNode(true);
+  document.body.append(messageElement);
+  setTimeout(() => messageElement.remove(), GALLERY_ERROR_TIMEOUT);
 };
 
-const showUploadMessage = (type) => {
-  const dialog = document.querySelector(`#${type}`).content.firstElementChild.cloneNode(true);
-  const button = dialog.querySelector('button');
-  const controller = new AbortController();
+const showUploadMessage = (templateElement) => {
+  const messageElement = templateElement.cloneNode(true);
+  const buttonElement = messageElement.querySelector('button');
 
-  dialog.addEventListener('click', (evt) => {
-    if (evt.target === dialog || evt.target === button) {
-      dialog.close();
+  const onMessageClick = (evt) => {
+    if (evt.target === messageElement) {
+      buttonElement.click();
     }
-  });
-  document.addEventListener('keydown', (evt) => {
-    if (evt.key === 'Escape') {
-      evt.preventDefault();
-      dialog.close();
-    }
-  }, { signal: controller.signal });
-  dialog.addEventListener('close', () => {
-    controller.abort();
-    dialog.remove();
-  }, { once: true });
+  };
 
-  document.body.append(dialog);
-  dialog.showModal();
+  const onMessageClose = () => {
+    messageElement.removeEventListener('click', onMessageClick);
+    messageElement.remove();
+  };
+
+  messageElement.addEventListener('click', onMessageClick);
+  document.body.append(messageElement);
+  openDialog(messageElement, buttonElement, onMessageClose);
 };
 
-export { showGalleryError, showUploadMessage };
+const showUploadError = () => showUploadMessage(errorTemplateElement);
+const showUploadSuccess = () => showUploadMessage(successTemplateElement);
+
+export { showGalleryError, showUploadError, showUploadSuccess };

@@ -1,104 +1,88 @@
+import { openDialog } from './dialog.js';
+import { focusActiveFilter } from './filters.js';
+
 const COMMENTS_PER_PAGE = 5;
 
-const bigPicture = document.querySelector('.big-picture');
-const image = bigPicture.querySelector('.big-picture__img img');
-const caption = bigPicture.querySelector('.social__caption');
-const likesButton = bigPicture.querySelector('.likes-count');
-const commentsCount = bigPicture.querySelector('.comments-count');
-const commentCounter = bigPicture.querySelector('.social__comment-count');
-const shownCommentsCount = commentCounter.querySelector('.social__comment-shown-count');
-const commentsLoader = bigPicture.querySelector('.comments-loader');
-const commentsList = bigPicture.querySelector('.social__comments');
-const closeButton = bigPicture.querySelector('#picture-cancel');
-const commentTemplate = document.querySelector('#comment').content.querySelector('.social__comment');
-const background = document.querySelectorAll('.img-filters, .pictures, .page-footer');
-const likedPhotos = new WeakSet();
+const pictureElement = document.querySelector('.big-picture');
+const imageElement = pictureElement.querySelector('.big-picture__img img');
+const captionElement = pictureElement.querySelector('.social__caption');
+const likesButtonElement = pictureElement.querySelector('.likes-count');
+const totalCountElement = pictureElement.querySelector('.comments-count');
+const counterElement = pictureElement.querySelector('.social__comment-count');
+const shownCountElement = counterElement.querySelector('.social__comment-shown-count');
+const loaderButtonElement = pictureElement.querySelector('.comments-loader');
+const commentsListElement = pictureElement.querySelector('.social__comments');
+const closeButtonElement = pictureElement.querySelector('#picture-cancel');
+const commentTemplateElement = document.querySelector('#comment').content.querySelector('.social__comment');
 
-const renderComments = (comments) => {
+const createComment = ({ avatar, name, message }) => {
+  const commentElement = commentTemplateElement.cloneNode(true);
+  const avatarElement = commentElement.querySelector('.social__picture');
+
+  avatarElement.src = avatar;
+  avatarElement.alt = name;
+  commentElement.querySelector('.social__text').textContent = message;
+  return commentElement;
+};
+
+const showMoreComments = (comments) => {
+  const start = commentsListElement.childElementCount;
+  const nextComments = comments.slice(start, start + COMMENTS_PER_PAGE);
   const fragment = document.createDocumentFragment();
+  nextComments.forEach((comment) => fragment.append(createComment(comment)));
+  commentsListElement.append(fragment);
 
-  comments.forEach(({ avatar, name, message }) => {
-    const comment = commentTemplate.cloneNode(true);
-    const avatarImage = comment.querySelector('.social__picture');
+  const shownCount = start + nextComments.length;
+  const isComplete = shownCount === comments.length;
+  shownCountElement.textContent = shownCount;
+  if (isComplete && document.activeElement === loaderButtonElement) {
+    counterElement.focus({ preventScroll: true });
+  }
+  loaderButtonElement.classList.toggle('hidden', isComplete);
+};
 
-    avatarImage.src = avatar;
-    avatarImage.alt = name;
-    comment.querySelector('.social__text').textContent = message;
-    fragment.append(comment);
-  });
+const renderLikes = (photo) => {
+  const isLiked = photo.isLiked;
+  const count = isLiked ? photo.likes + 1 : photo.likes;
+  likesButtonElement.textContent = count;
+  likesButtonElement.classList.toggle('likes-count--active', isLiked);
+  likesButtonElement.setAttribute('aria-pressed', isLiked);
+  return count;
+};
 
-  commentsList.append(fragment);
+const renderPhoto = (photo) => {
+  imageElement.src = photo.url;
+  imageElement.alt = photo.description;
+  captionElement.textContent = photo.description;
+  totalCountElement.textContent = photo.comments.length;
+  commentsListElement.textContent = '';
+  showMoreComments(photo.comments);
+  renderLikes(photo);
 };
 
 const openBigPicture = (photo, onLikesChange) => {
-  const previousFocus = document.activeElement;
-  const controller = new AbortController();
-  const { signal } = controller;
-
-  const showMoreComments = () => {
-    const start = commentsList.childElementCount;
-    renderComments(photo.comments.slice(start, start + COMMENTS_PER_PAGE));
-
-    const shownCount = commentsList.childElementCount;
-    const allCommentsShown = shownCount === photo.comments.length;
-    shownCommentsCount.textContent = shownCount;
-    commentsLoader.classList.toggle('hidden', allCommentsShown);
-
-    if (allCommentsShown && document.activeElement === commentsLoader) {
-      commentCounter.focus({ preventScroll: true });
-    }
+  const thumbnailElement = document.activeElement;
+  const onLikesButtonClick = () => {
+    photo.isLiked = !photo.isLiked;
+    onLikesChange(renderLikes(photo));
   };
 
-  const renderLikes = () => {
-    const isLiked = likedPhotos.has(photo);
-    likesButton.textContent = photo.likes;
-    likesButton.classList.toggle('likes-count--active', isLiked);
-    likesButton.setAttribute('aria-pressed', isLiked);
-  };
+  const onLoaderButtonClick = () => showMoreComments(photo.comments);
 
-  const close = () => {
-    controller.abort();
-    bigPicture.classList.add('hidden');
+  const onPictureClose = () => {
+    likesButtonElement.removeEventListener('click', onLikesButtonClick);
+    loaderButtonElement.removeEventListener('click', onLoaderButtonClick);
     document.body.classList.remove('modal-open');
-    background.forEach((element) => { element.inert = false; });
-    const focusTarget = previousFocus.isConnected ? previousFocus : document.querySelector('.img-filters__button--active');
-    focusTarget.focus();
+    if (!document.body.contains(thumbnailElement)) {
+      focusActiveFilter();
+    }
   };
 
-  image.src = photo.url;
-  image.alt = photo.description;
-  caption.textContent = photo.description;
-  commentsCount.textContent = photo.comments.length;
-  commentsList.replaceChildren();
-  showMoreComments();
-  renderLikes();
-
+  renderPhoto(photo);
   document.body.classList.add('modal-open');
-  bigPicture.classList.remove('hidden');
-  background.forEach((element) => { element.inert = true; });
-  bigPicture.scrollTop = 0;
-  closeButton.focus();
-
-  likesButton.addEventListener('click', () => {
-    if (likedPhotos.delete(photo)) {
-      photo.likes -= 1;
-    } else {
-      likedPhotos.add(photo);
-      photo.likes += 1;
-    }
-
-    renderLikes();
-    onLikesChange(photo.likes);
-  }, { signal });
-
-  commentsLoader.addEventListener('click', showMoreComments, { signal });
-  closeButton.addEventListener('click', close, { signal });
-  document.addEventListener('keydown', (evt) => {
-    if (evt.key === 'Escape') {
-      evt.preventDefault();
-      close();
-    }
-  }, { signal });
+  openDialog(pictureElement, closeButtonElement, onPictureClose);
+  likesButtonElement.addEventListener('click', onLikesButtonClick);
+  loaderButtonElement.addEventListener('click', onLoaderButtonClick);
 };
 
 export { openBigPicture };

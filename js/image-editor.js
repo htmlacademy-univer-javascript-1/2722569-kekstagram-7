@@ -1,6 +1,7 @@
 const MIN_SCALE = 25;
 const MAX_SCALE = 100;
 const SCALE_STEP = 25;
+const ORIGINAL_EFFECT = 'none';
 
 const EFFECTS = {
   chrome: { filter: 'grayscale', min: 0, max: 1, step: 0.1, unit: '' },
@@ -10,87 +11,93 @@ const EFFECTS = {
   heat: { filter: 'brightness', min: 1, max: 3, step: 0.1, unit: '' },
 };
 
-const preview = document.querySelector('.img-upload__preview img');
-const defaultPreview = preview.getAttribute('src');
-const scaleInput = document.querySelector('.scale__control--value');
-const scaleSmaller = document.querySelector('.scale__control--smaller');
-const scaleBigger = document.querySelector('.scale__control--bigger');
-const effects = document.querySelector('.img-upload__effects');
-const effectPreviews = effects.querySelectorAll('.effects__preview');
-const level = document.querySelector('.img-upload__effect-level');
-const levelInput = level.querySelector('.effect-level__value');
-const sliderElement = level.querySelector('.effect-level__slider');
-let previewUrl;
+const previewElement = document.querySelector('.img-upload__preview img');
+const defaultPreviewUrl = previewElement.src;
+const scaleInputElement = document.querySelector('.scale__control--value');
+const decreaseButtonElement = document.querySelector('.scale__control--smaller');
+const increaseButtonElement = document.querySelector('.scale__control--bigger');
+const effectsElement = document.querySelector('.img-upload__effects');
+const effectPreviewElements = effectsElement.querySelectorAll('.effects__preview');
+const levelElement = document.querySelector('.img-upload__effect-level');
+const levelInputElement = levelElement.querySelector('.effect-level__value');
+const sliderElement = levelElement.querySelector('.effect-level__slider');
 
 const setScale = (scale) => {
-  scaleInput.value = `${scale}%`;
-  preview.style.transform = `scale(${scale / 100})`;
+  scaleInputElement.value = `${scale}%`;
+  previewElement.style.transform = `scale(${scale / MAX_SCALE})`;
 };
 
 const changeScale = (step) => {
-  const scale = parseInt(scaleInput.value, 10) + step;
+  const scale = parseInt(scaleInputElement.value, 10) + step;
   setScale(Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale)));
 };
 
-scaleSmaller.addEventListener('click', () => changeScale(-SCALE_STEP));
-scaleBigger.addEventListener('click', () => changeScale(SCALE_STEP));
+const createSlider = ({ min, max, step, filter, unit }) => {
+  const slider = noUiSlider.create(sliderElement, {
+    range: { min, max },
+    start: max,
+    step,
+    connect: 'lower',
+    handleAttributes: [{ 'aria-label': 'Интенсивность эффекта' }],
+  });
 
-const slider = noUiSlider.create(sliderElement, {
-  range: { min: 0, max: 1 },
-  start: 1,
-  step: 0.1,
-  connect: 'lower',
-  handleAttributes: [{ 'aria-label': 'Интенсивность эффекта' }],
-});
-
-slider.on('update', ([value]) => {
-  const effect = EFFECTS[effects.querySelector('.effects__radio:checked').value];
-
-  if (effect) {
+  const onSliderUpdate = ([value]) => {
     const intensity = Number(value);
-    levelInput.value = intensity;
-    preview.style.filter = `${effect.filter}(${intensity}${effect.unit})`;
-  }
-});
+    levelInputElement.value = intensity;
+    previewElement.style.filter = `${filter}(${intensity}${unit})`;
+  };
+
+  slider.on('update', onSliderUpdate);
+};
 
 const setEffect = (name) => {
+  // После updateOptions в этой версии noUiSlider клавиши Home и End используют старые границы.
+  if (sliderElement.noUiSlider) {
+    sliderElement.noUiSlider.destroy();
+  }
+
   const effect = EFFECTS[name];
-  level.classList.toggle('hidden', !effect);
-
+  levelElement.classList.toggle('hidden', !effect);
   if (effect) {
-    const { min, max, step } = effect;
-    slider.updateOptions({ range: { min, max }, step, start: max });
-  } else {
-    preview.style.filter = '';
-    levelInput.value = '';
+    createSlider(effect);
+    return;
   }
+  previewElement.style.filter = '';
+  levelInputElement.value = '';
 };
 
-effects.addEventListener('change', (evt) => {
-  setEffect(evt.target.value);
-});
+const onDecreaseButtonClick = () => changeScale(-SCALE_STEP);
+const onIncreaseButtonClick = () => changeScale(SCALE_STEP);
+const onEffectsChange = (evt) => setEffect(evt.target.value);
 
-const setImagePreview = (file) => {
-  if (previewUrl) {
-    URL.revokeObjectURL(previewUrl);
-  }
-  previewUrl = URL.createObjectURL(file);
-  preview.src = previewUrl;
-  effectPreviews.forEach((effectPreview) => {
-    effectPreview.style.backgroundImage = `url("${previewUrl}")`;
+const initImageEditor = (file, onLoad, onError) => {
+  decreaseButtonElement.addEventListener('click', onDecreaseButtonClick);
+  increaseButtonElement.addEventListener('click', onIncreaseButtonClick);
+  effectsElement.addEventListener('change', onEffectsChange);
+
+  previewElement.addEventListener('load', onLoad);
+  previewElement.addEventListener('error', onError);
+  const previewUrl = URL.createObjectURL(file);
+  previewElement.src = previewUrl;
+  effectPreviewElements.forEach((effectPreviewElement) => {
+    effectPreviewElement.style.backgroundImage = `url("${previewUrl}")`;
   });
-  return preview.decode();
 };
 
-const resetImageEditor = () => {
+const resetImageEditor = (onLoad, onError) => {
+  decreaseButtonElement.removeEventListener('click', onDecreaseButtonClick);
+  increaseButtonElement.removeEventListener('click', onIncreaseButtonClick);
+  effectsElement.removeEventListener('change', onEffectsChange);
+  previewElement.removeEventListener('load', onLoad);
+  previewElement.removeEventListener('error', onError);
+
   setScale(MAX_SCALE);
-  setEffect('none');
-  preview.src = defaultPreview;
-  effectPreviews.forEach((effectPreview) => effectPreview.style.removeProperty('background-image'));
-  if (previewUrl) {
-    URL.revokeObjectURL(previewUrl);
-    previewUrl = undefined;
-  }
+  setEffect(ORIGINAL_EFFECT);
+  URL.revokeObjectURL(previewElement.src);
+  previewElement.src = defaultPreviewUrl;
+  effectPreviewElements.forEach((effectPreviewElement) => {
+    effectPreviewElement.style.removeProperty('background-image');
+  });
 };
 
-export { resetImageEditor, setImagePreview };
+export { initImageEditor, resetImageEditor };

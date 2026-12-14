@@ -1,14 +1,15 @@
 import { getPhotos } from './api.js';
 import { renderThumbnails } from './thumbnails.js';
-import { openBigPicture } from './big-picture.js';
 import { initFilters } from './filters.js';
 import { showGalleryError } from './messages.js';
-import './upload-form.js';
+import { initUploadForm } from './upload-form.js';
 
-getPhotos()
+const formElement = document.querySelector('.img-upload__form');
+
+initUploadForm(formElement);
+getPhotos(formElement.action)
   .then((photos) => {
-    const render = (filteredPhotos) => renderThumbnails(filteredPhotos, openBigPicture);
-    render(photos);
-    initFilters(photos, render);
+    renderThumbnails(photos);
+    initFilters(photos, renderThumbnails);
   })
   .catch(showGalleryError);
