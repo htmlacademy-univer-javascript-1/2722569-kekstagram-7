@@ -1,5 +1,6 @@
 import { openDialog } from './dialog.js';
 import { focusActiveFilter } from './filters.js';
+import { renderPhotoDetails } from './photo.js';
 
 const COMMENTS_PER_PAGE = 5;
 
@@ -51,10 +52,8 @@ const renderLikes = (photo) => {
 };
 
 const renderPhoto = (photo) => {
-  imageElement.src = photo.url;
-  imageElement.alt = photo.description;
+  renderPhotoDetails(photo, imageElement, totalCountElement);
   captionElement.textContent = photo.description;
-  totalCountElement.textContent = photo.comments.length;
   commentsListElement.textContent = '';
   showMoreComments(photo.comments);
   renderLikes(photo);
@@ -72,14 +71,12 @@ const openBigPicture = (photo, onLikesChange) => {
   const onPictureClose = () => {
     likesButtonElement.removeEventListener('click', onLikesButtonClick);
     loaderButtonElement.removeEventListener('click', onLoaderButtonClick);
-    document.body.classList.remove('modal-open');
     if (!document.body.contains(thumbnailElement)) {
       focusActiveFilter();
     }
   };
 
   renderPhoto(photo);
-  document.body.classList.add('modal-open');
   openDialog(pictureElement, closeButtonElement, onPictureClose);
   likesButtonElement.addEventListener('click', onLikesButtonClick);
   loaderButtonElement.addEventListener('click', onLoaderButtonClick);

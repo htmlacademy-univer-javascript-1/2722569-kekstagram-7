@@ -33,12 +33,6 @@ const submitPhoto = async (url, formData) => {
   showUploadSuccess();
 };
 
-const onTextFieldKeydown = (evt) => {
-  if (evt.key === 'Escape') {
-    evt.stopPropagation();
-  }
-};
-
 const onPreviewError = () => {
   closeButtonElement.click();
   showUploadError();
@@ -84,9 +78,7 @@ const openEditor = (formElement, validation, file) => {
       uploadController = null;
     }
     textContainerElement.removeEventListener('input', validation.onFieldInput);
-    textContainerElement.removeEventListener('keydown', onTextFieldKeydown);
     formElement.removeEventListener('submit', onFormSubmit);
-    document.body.classList.remove('modal-open');
     formElement.reset();
     validation.reset();
     resetImageEditor(onPreviewLoad, onPreviewError);
@@ -94,11 +86,9 @@ const openEditor = (formElement, validation, file) => {
     formElement.elements.filename.focus();
   };
 
-  document.body.classList.add('modal-open');
   openDialog(editorElement, closeButtonElement, onEditorClose);
   initImageEditor(file, onPreviewLoad, onPreviewError);
   textContainerElement.addEventListener('input', validation.onFieldInput);
-  textContainerElement.addEventListener('keydown', onTextFieldKeydown);
   formElement.addEventListener('submit', onFormSubmit);
 };
 

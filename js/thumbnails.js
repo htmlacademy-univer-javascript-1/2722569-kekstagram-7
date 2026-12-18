@@ -1,19 +1,18 @@
 import { openBigPicture } from './big-picture.js';
+import { renderPhotoDetails } from './photo.js';
 
 const galleryElement = document.querySelector('.pictures__list');
 const thumbnailTemplateElement = document.querySelector('#picture').content.querySelector('.picture');
-const thumbnails = {};
 
-const createThumbnail = (photo) => {
+const createThumbnail = (photoData) => {
+  const photo = { ...photoData, isLiked: false };
   const thumbnailElement = thumbnailTemplateElement.cloneNode(true);
   const imageElement = thumbnailElement.querySelector('.picture__img');
+  const commentCountElement = thumbnailElement.querySelector('.picture__comments');
   const likesElement = thumbnailElement.querySelector('.picture__likes');
 
-  photo.isLiked = false;
-  imageElement.src = photo.url;
-  imageElement.alt = photo.description;
+  renderPhotoDetails(photo, imageElement, commentCountElement);
   likesElement.textContent = photo.likes;
-  thumbnailElement.querySelector('.picture__comments').textContent = photo.comments.length;
 
   const onLikesChange = (count) => {
     likesElement.textContent = count;
@@ -29,18 +28,18 @@ const createThumbnail = (photo) => {
   return thumbnailElement;
 };
 
-const renderThumbnails = (photos) => {
-  const fragment = document.createDocumentFragment();
-  galleryElement.textContent = '';
+const initThumbnails = (photos) => {
+  const thumbnails = new Map(photos.map((photo) => [photo.id, createThumbnail(photo)]));
 
-  photos.forEach((photo) => {
-    if (!thumbnails[photo.id]) {
-      thumbnails[photo.id] = createThumbnail(photo);
-    }
-    fragment.append(thumbnails[photo.id]);
-  });
+  const renderThumbnails = (visiblePhotos) => {
+    const fragment = document.createDocumentFragment();
+    galleryElement.textContent = '';
+    visiblePhotos.forEach(({ id }) => fragment.append(thumbnails.get(id)));
+    galleryElement.append(fragment);
+  };
 
-  galleryElement.append(fragment);
+  renderThumbnails(photos);
+  return renderThumbnails;
 };
 
-export { renderThumbnails };
+export { initThumbnails };
