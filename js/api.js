@@ -16,22 +16,7 @@ const request = async (url, options, controller = new AbortController()) => {
   }
 };
 
-const isComment = (comment) => comment && typeof comment.avatar === 'string' &&
-  typeof comment.name === 'string' && typeof comment.message === 'string';
-
-const isPhoto = (photo) => photo && Number.isInteger(photo.id) && typeof photo.url === 'string' &&
-  typeof photo.description === 'string' && Number.isFinite(photo.likes) &&
-  Array.isArray(photo.comments) && photo.comments.every(isComment);
-
-const getPhotos = async (apiUrl) => {
-  const photos = await request(`${apiUrl}/data`, { method: 'GET' });
-
-  if (!Array.isArray(photos) || !photos.every(isPhoto)) {
-    throw new Error('Некорректные данные галереи');
-  }
-
-  return photos;
-};
+const getPhotos = (apiUrl) => request(`${apiUrl}/data`, { method: 'GET' });
 
 const sendPhoto = (apiUrl, formData, controller) =>
   request(apiUrl, { method: 'POST', body: formData }, controller);

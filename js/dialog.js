@@ -1,5 +1,8 @@
 let activeDialogElement = null;
 
+const isEditableTextField = (element) =>
+  element.type === 'textarea' || (element.type === 'text' && !element.readOnly);
+
 const keepFocus = (evt, fieldElements) => {
   const firstElement = fieldElements[0];
   const lastIndex = fieldElements.length - 1;
@@ -24,7 +27,7 @@ const openDialog = (dialogElement, closeButtonElement, onClose) => {
     if (activeDialogElement !== dialogElement) {
       return;
     }
-    if (evt.key === 'Escape') {
+    if (evt.key === 'Escape' && !isEditableTextField(evt.target)) {
       evt.preventDefault();
       closeButtonElement.click();
     } else if (evt.key === 'Tab') {
@@ -37,12 +40,14 @@ const openDialog = (dialogElement, closeButtonElement, onClose) => {
     document.removeEventListener('keydown', onDocumentKeydown);
     dialogElement.classList.add('hidden');
     activeDialogElement = previousDialogElement;
+    document.body.classList.toggle('modal-open', Boolean(activeDialogElement));
     previousFocusElement.focus();
     onClose();
   };
 
   closeButtonElement.addEventListener('click', onCloseButtonClick);
   document.addEventListener('keydown', onDocumentKeydown);
+  document.body.classList.add('modal-open');
   dialogElement.classList.remove('hidden');
   dialogElement.scrollTop = 0;
   closeButtonElement.focus();
